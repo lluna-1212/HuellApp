@@ -129,222 +129,242 @@
     </div>
 
     <script>
-        const API_URL = "https://huellapp-api.onrender.com";
+    const API_URL = "https://huellapp-api.onrender.com";
 
-        const registrosEjemplo = [
+    function obtenerEmoji(especie = "") {
+        const esp = especie.toLowerCase();
+        if (esp.includes("perro")) return "🐶";
+        if (esp.includes("gato")) return "🐱";
+        return "📋";
+    }
+
+    function construirRegistrosEjemplo(mascotasUsuario) {
+        if (!Array.isArray(mascotasUsuario) || mascotasUsuario.length === 0) {
+            return [];
+        }
+
+        const plantillas = [
             {
                 id: "HIS-01",
-                mascota_id: "",
-                mascota: "Max",
-                especie: "Perro • Golden Retriever",
                 fecha: "15/11/2026",
                 tipo: "vacuna",
                 tipo_texto: "Vacuna",
                 motivo: "Refuerzo anual Rabia + Polivalente",
                 veterinario: "Dra. Elena Ruiz",
-                peso: "29.4 kg",
                 proxima: "15/11/2027",
                 notas: "Administración sin incidencias. Mantener desparasitación al día."
             },
             {
                 id: "HIS-02",
-                mascota_id: "",
-                mascota: "Luna",
-                especie: "Gato • Común Europeo",
                 fecha: "02/10/2026",
                 tipo: "consulta",
                 tipo_texto: "Consulta",
                 motivo: "Revisión general y control de peso",
                 veterinario: "Dr. Carlos Mendoza",
-                peso: "4.3 kg",
                 proxima: "02/04/2027",
                 notas: "Estado general óptimo. Continuar con alimentación habitual."
             },
             {
                 id: "HIS-03",
-                mascota_id: "",
-                mascota: "Rocky",
-                especie: "Perro • Bulldog Francés",
                 fecha: "19/08/2026",
                 tipo: "urgencia",
                 tipo_texto: "Urgencia",
-                motivo: "Malestar digestivo leve",
+                motivo: "Revisión clínica preventiva",
                 veterinario: "Dra. Elena Ruiz",
-                peso: "12.8 kg",
                 proxima: "26/08/2026",
-                notas: "Pauta de dieta blanda durante unos días y revisión de evolución."
+                notas: "Seguimiento clínico sin complicaciones."
             }
         ];
 
-        function obtenerEmoji(especie = "") {
-            const esp = especie.toLowerCase();
-            if (esp.includes("perro")) return "🐶";
-            if (esp.includes("gato")) return "🐱";
-            return "📋";
+        return mascotasUsuario.map((mascota, idx) => {
+            const base = plantillas[idx % plantillas.length];
+            return {
+                ...base,
+                id: `${base.id}-${mascota.id}`,
+                mascota_id: mascota.id,
+                mascota: mascota.nombre || "Mascota",
+                especie: `${mascota.especie || "Mascota"} • ${mascota.raza || "Sin raza"}`,
+                peso: mascota.peso ? `${mascota.peso} kg` : "No registrado"
+            };
+        });
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+        const guardado = localStorage.getItem("usuario");
+        if (!guardado) {
+            window.location.href = "login.html";
+            return;
         }
 
-        document.addEventListener("DOMContentLoaded", async () => {
-            const guardado = localStorage.getItem("usuario");
-            if (!guardado) {
-                window.location.href = "login.html";
+        const usuario = JSON.parse(guardado);
+        const nombre = usuario.nombre || "Usuario";
+        const rol = usuario.rol || "Dueño";
+
+        document.getElementById("nombre-mostrar").textContent = `Hola, ${nombre}`;
+        document.getElementById("rol-mostrar").textContent = rol;
+        document.getElementById("inicial-usuario").textContent = nombre.charAt(0).toUpperCase();
+
+        document.getElementById("btn-cerrar-sesion").addEventListener("click", () => {
+            localStorage.removeItem("usuario");
+            window.location.href = "login.html";
+        });
+
+        const params = new URLSearchParams(window.location.search);
+        const mascotaIdParam = params.get("id") || "";
+
+        const filtroMascota = document.getElementById("filtro-mascota");
+        const filterButtons = document.querySelectorAll(".filter-btn");
+        const tbody = document.getElementById("historial-body");
+        const emptyState = document.getElementById("empty-state");
+
+        let mascotasUsuario = [];
+        let idsMascotasUsuario = new Set();
+        let registros = [];
+        let mascotaSeleccionada = mascotaIdParam;
+        let filtroTipo = "todos";
+
+        const modal = document.getElementById("modal-ficha");
+        const btnCerrar = document.getElementById("cerrar-modal");
+
+        function abrirFicha(reg) {
+            document.getElementById("ficha-avatar").textContent = obtenerEmoji(reg.especie);
+            document.getElementById("ficha-id").textContent = `ID: ${reg.id}`;
+            document.getElementById("ficha-titulo").textContent = reg.motivo || "Registro clínico";
+            document.getElementById("ficha-mascota").textContent = `${reg.mascota} (${reg.especie || "Mascota"})`;
+            document.getElementById("ficha-fecha").textContent = reg.fecha || "-";
+            document.getElementById("ficha-tipo").textContent = reg.tipo_texto || reg.tipo || "-";
+            document.getElementById("ficha-vet").textContent = reg.veterinario || "-";
+            document.getElementById("ficha-peso").textContent = reg.peso || "No registrado";
+            document.getElementById("ficha-proxima").textContent = reg.proxima || "No programada";
+            document.getElementById("ficha-notas").textContent = reg.notas || "Sin notas adicionales.";
+
+            modal.classList.add("activo");
+            modal.setAttribute("aria-hidden", "false");
+        }
+
+        function cerrarFicha() {
+            modal.classList.remove("activo");
+            modal.setAttribute("aria-hidden", "true");
+        }
+
+        btnCerrar.addEventListener("click", cerrarFicha);
+        modal.addEventListener("click", (e) => {
+            if (e.target === modal) cerrarFicha();
+        });
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape" && modal.classList.contains("activo")) cerrarFicha();
+        });
+
+        function renderTabla() {
+            const filtrados = registros.filter((reg) => {
+                const perteneceAlUsuario = idsMascotasUsuario.has(String(reg.mascota_id));
+                const coincideTipo = filtroTipo === "todos" || reg.tipo === filtroTipo;
+                const coincideMascota = !mascotaSeleccionada || String(reg.mascota_id) === String(mascotaSeleccionada);
+                return perteneceAlUsuario && coincideTipo && coincideMascota;
+            });
+
+            tbody.innerHTML = "";
+
+            if (filtrados.length === 0) {
+                emptyState.style.display = "block";
                 return;
             }
 
-            const usuario = JSON.parse(guardado);
-            const nombre = usuario.nombre || "Usuario";
-            const rol = usuario.rol || "Dueño";
+            emptyState.style.display = "none";
 
-            document.getElementById("nombre-mostrar").textContent = `Hola, ${nombre}`;
-            document.getElementById("rol-mostrar").textContent = rol;
-            document.getElementById("inicial-usuario").textContent = nombre.charAt(0).toUpperCase();
+            filtrados.forEach((reg) => {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td><strong>${reg.fecha}</strong></td>
+                    <td>
+                        <div class="pet-cell">
+                            <strong>${reg.mascota}</strong>
+                            <span>${reg.especie || ""}</span>
+                        </div>
+                    </td>
+                    <td><span class="badge badge-${reg.tipo}">${reg.tipo_texto || reg.tipo}</span></td>
+                    <td>${reg.motivo}</td>
+                    <td>${reg.veterinario || "-"}</td>
+                    <td>
+                        <button type="button" class="btn-ver-detalle">Ver ficha</button>
+                    </td>
+                `;
 
-            document.getElementById("btn-cerrar-sesion").addEventListener("click", () => {
-                localStorage.removeItem("usuario");
-                window.location.href = "login.html";
-            });
-
-            const params = new URLSearchParams(window.location.search);
-            const mascotaIdParam = params.get("id") || "";
-
-            const filtroMascota = document.getElementById("filtro-mascota");
-            const filterButtons = document.querySelectorAll(".filter-btn");
-            const tbody = document.getElementById("historial-body");
-            const emptyState = document.getElementById("empty-state");
-
-            let registros = [...registrosEjemplo];
-            let mascotaSeleccionada = mascotaIdParam;
-            let filtroTipo = "todos";
-
-            const modal = document.getElementById("modal-ficha");
-            const btnCerrar = document.getElementById("cerrar-modal");
-
-            function abrirFicha(reg) {
-                document.getElementById("ficha-avatar").textContent = obtenerEmoji(reg.especie);
-                document.getElementById("ficha-id").textContent = `ID: ${reg.id}`;
-                document.getElementById("ficha-titulo").textContent = reg.motivo || "Registro clínico";
-                document.getElementById("ficha-mascota").textContent = `${reg.mascota} (${reg.especie || "Mascota"})`;
-                document.getElementById("ficha-fecha").textContent = reg.fecha || "-";
-                document.getElementById("ficha-tipo").textContent = reg.tipo_texto || reg.tipo || "-";
-                document.getElementById("ficha-vet").textContent = reg.veterinario || "-";
-                document.getElementById("ficha-peso").textContent = reg.peso || "No registrado";
-                document.getElementById("ficha-proxima").textContent = reg.proxima || "No programada";
-                document.getElementById("ficha-notas").textContent = reg.notas || "Sin notas adicionales.";
-
-                modal.classList.add("activo");
-                modal.setAttribute("aria-hidden", "false");
-            }
-
-            function cerrarFicha() {
-                modal.classList.remove("activo");
-                modal.setAttribute("aria-hidden", "true");
-            }
-
-            btnCerrar.addEventListener("click", cerrarFicha);
-            modal.addEventListener("click", (e) => {
-                if (e.target === modal) cerrarFicha();
-            });
-            document.addEventListener("keydown", (e) => {
-                if (e.key === "Escape" && modal.classList.contains("activo")) cerrarFicha();
-            });
-
-            function renderTabla() {
-                const filtrados = registros.filter((reg) => {
-                    const coincideTipo = filtroTipo === "todos" || reg.tipo === filtroTipo;
-                    const coincideMascota = !mascotaSeleccionada || String(reg.mascota_id) === String(mascotaSeleccionada);
-                    return coincideTipo && coincideMascota;
+                tr.addEventListener("click", () => abrirFicha(reg));
+                tr.querySelector(".btn-ver-detalle").addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    abrirFicha(reg);
                 });
 
-                tbody.innerHTML = "";
-
-                if (filtrados.length === 0) {
-                    emptyState.style.display = "block";
-                    return;
-                }
-
-                emptyState.style.display = "none";
-
-                filtrados.forEach((reg) => {
-                    const tr = document.createElement("tr");
-                    tr.innerHTML = `
-                        <td><strong>${reg.fecha}</strong></td>
-                        <td>
-                            <div class="pet-cell">
-                                <strong>${reg.mascota}</strong>
-                                <span>${reg.especie || ""}</span>
-                            </div>
-                        </td>
-                        <td><span class="badge badge-${reg.tipo}">${reg.tipo_texto || reg.tipo}</span></td>
-                        <td>${reg.motivo}</td>
-                        <td>${reg.veterinario || "-"}</td>
-                        <td>
-                            <button type="button" class="btn-ver-detalle">Ver ficha</button>
-                        </td>
-                    `;
-
-                    tr.addEventListener("click", () => abrirFicha(reg));
-                    tr.querySelector(".btn-ver-detalle").addEventListener("click", (e) => {
-                        e.stopPropagation();
-                        abrirFicha(reg);
-                    });
-
-                    tbody.appendChild(tr);
-                });
-            }
-
-            filterButtons.forEach((btn) => {
-                btn.addEventListener("click", () => {
-                    filterButtons.forEach((b) => b.classList.remove("active"));
-                    btn.classList.add("active");
-                    filtroTipo = btn.dataset.filter;
-                    renderTabla();
-                });
+                tbody.appendChild(tr);
             });
+        }
 
-            filtroMascota.addEventListener("change", () => {
-                mascotaSeleccionada = filtroMascota.value;
+        filterButtons.forEach((btn) => {
+            btn.addEventListener("click", () => {
+                filterButtons.forEach((b) => b.classList.remove("active"));
+                btn.classList.add("active");
+                filtroTipo = btn.dataset.filter;
                 renderTabla();
             });
+        });
 
-            // Cargar mascotas del usuario para el selector y título si viene ?id=...
-            try {
-                const resMascotas = await fetch(`${API_URL}/api/mascotas?usuario_id=${usuario.id}`);
-                const dataMascotas = await resMascotas.json();
-
-                if (resMascotas.ok && Array.isArray(dataMascotas.mascotas)) {
-                    dataMascotas.mascotas.forEach((m) => {
-                        const opt = document.createElement("option");
-                        opt.value = m.id;
-                        opt.textContent = `${m.nombre} (${m.especie || "Mascota"})`;
-                        if (String(m.id) === String(mascotaIdParam)) {
-                            opt.selected = true;
-                            document.getElementById("titulo-historial").textContent = `Historial de ${m.nombre}`;
-                            document.getElementById("subtitulo-historial").textContent = `${m.especie || "Mascota"} • ${m.raza || "Sin raza"}`;
-                        }
-                        filtroMascota.appendChild(opt);
-                    });
-                }
-            } catch (err) {
-                console.warn("No se pudieron cargar las mascotas para el filtro:", err);
-            }
-
-            // Intentar cargar historial desde la API; si no existe el endpoint, usa los registros de respaldo
-            try {
-                const url = mascotaIdParam
-                    ? `${API_URL}/api/historial?mascota_id=${encodeURIComponent(mascotaIdParam)}&usuario_id=${usuario.id}`
-                    : `${API_URL}/api/historial?usuario_id=${usuario.id}`;
-                const resHist = await fetch(url);
-                if (resHist.ok) {
-                    const dataHist = await resHist.json();
-                    if (Array.isArray(dataHist.historial) && dataHist.historial.length > 0) {
-                        registros = dataHist.historial;
-                    }
-                }
-            } catch (err) {
-                console.warn("Usando datos de ejemplo para el historial:", err);
-            }
-
+        filtroMascota.addEventListener("change", () => {
+            mascotaSeleccionada = filtroMascota.value;
             renderTabla();
         });
-    </script>
+
+        try {
+            const resMascotas = await fetch(`${API_URL}/api/mascotas?usuario_id=${usuario.id}`);
+            const dataMascotas = await resMascotas.json();
+
+            if (resMascotas.ok && Array.isArray(dataMascotas.mascotas)) {
+                mascotasUsuario = dataMascotas.mascotas;
+                idsMascotasUsuario = new Set(mascotasUsuario.map((m) => String(m.id)));
+
+                mascotasUsuario.forEach((m) => {
+                    const opt = document.createElement("option");
+                    opt.value = m.id;
+                    opt.textContent = `${m.nombre} (${m.especie || "Mascota"})`;
+                    if (String(m.id) === String(mascotaIdParam)) {
+                        opt.selected = true;
+                        document.getElementById("titulo-historial").textContent = `Historial de ${m.nombre}`;
+                        document.getElementById("subtitulo-historial").textContent = `${m.especie || "Mascota"} • ${m.raza || "Sin raza"}`;
+                    }
+                    filtroMascota.appendChild(opt);
+                });
+            }
+        } catch (err) {
+            console.warn("No se pudieron cargar las mascotas del usuario:", err);
+        }
+
+        if (mascotasUsuario.length === 0) {
+            registros = [];
+            renderTabla();
+            return;
+        }
+
+        registros = construirRegistrosEjemplo(mascotasUsuario);
+
+        try {
+            const url = mascotaIdParam
+                ? `${API_URL}/api/historial?mascota_id=${encodeURIComponent(mascotaIdParam)}&usuario_id=${usuario.id}`
+                : `${API_URL}/api/historial?usuario_id=${usuario.id}`;
+            const resHist = await fetch(url);
+            if (resHist.ok) {
+                const dataHist = await resHist.json();
+                if (Array.isArray(dataHist.historial)) {
+                    registros = dataHist.historial.filter((reg) =>
+                        idsMascotasUsuario.has(String(reg.mascota_id))
+                    );
+                }
+            }
+        } catch (err) {
+            console.warn("Usando datos de ejemplo de las mascotas del usuario:", err);
+        }
+
+        renderTabla();
+    });
+</script>
 </body>
 </html>
