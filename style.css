@@ -706,3 +706,178 @@ body {
 .item-sugerencia:hover {
     background: #f0fdfa;
 }
+
+.historial-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    background-color: #ffffff;
+    padding: 1rem 1.25rem;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    border: 1px solid #e5e7eb;
+}
+
+.search-box {
+    flex: 1;
+    min-width: 240px;
+}
+
+.search-box input {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    color: #1f2937;
+    background-color: #ffffff;
+    outline: none;
+    transition: border-color 0.2s ease;
+}
+
+.search-box input:focus {
+    border-color: #0d9488;
+}
+
+.filter-pills {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.filter-btn {
+    padding: 8px 14px;
+    border: 1px solid #d1d5db;
+    background-color: #f9fafb;
+    color: #374151;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.filter-btn:hover {
+    border-color: #0d9488;
+    color: #0d9488;
+}
+
+.filter-btn.active {
+    background-color: #0d9488;
+    color: #ffffff;
+    border-color: #0d9488;
+}
+
+.table-card {
+    background-color: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    border: 1px solid #e5e7eb;
+    overflow-x: auto;
+}
+
+.historial-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.historial-table th {
+    background-color: #f0fdfa;
+    color: #115e59;
+    font-weight: 600;
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 14px 16px;
+    border-bottom: 2px solid #ccfbf1;
+}
+
+.historial-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid #f3f4f6;
+    font-size: 0.92rem;
+    color: #374151;
+    vertical-align: middle;
+}
+
+.historial-table tbody tr:hover {
+    background-color: #f8fafc;
+}
+
+.pet-cell {
+    display: flex;
+    flex-direction: column;
+}
+
+.pet-cell strong {
+    color: #111827;
+    font-size: 0.95rem;
+}
+
+.pet-cell span {
+    font-size: 0.8rem;
+    color: #6b7280;
+}
+
+.badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.badge-consulta {
+    background-color: #e0f2fe;
+    color: #0369a1;
+}
+
+.badge-vacuna {
+    background-color: #dcfce7;
+    color: #15803d;
+}
+
+.badge-urgencia {
+    background-color: #fee2e2;
+    color: #b91c1c;
+}
+
+.btn-ver-detalle {
+    background-color: #f0fdfa;
+    color: #0d9488;
+    border: 1px solid #99f6e4;
+    padding: 7px 14px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-ver-detalle:hover {
+    background-color: #0d9488;
+    color: #ffffff;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 40px 16px;
+    color: #6b7280;
+    font-size: 0.95rem;
+    display: none;
+}
+
+.detail-notes {
+    margin-top: 8px;
+    background-color: #f8fafc;
+    border-left: 4px solid #0d9488;
+    padding: 12px 14px;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    color: #334155;
+    line-height: 1.5;
+}
